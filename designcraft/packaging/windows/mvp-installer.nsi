@@ -45,7 +45,7 @@ Section "DesignCraft"
   CreateShortcut "$SMPROGRAMS\DesignCraft-PTBR-MVP.lnk" "$INSTDIR\Iniciar-DesignCraft.cmd" "" "$INSTDIR\designcraft.exe"
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DesignCraft-PTBR-MVP" "DisplayName" "DesignCraft PT-BR MVP"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DesignCraft-PTBR-MVP" "UninstallString" '$\\"$INSTDIR\Desinstalar.exe$\\"'
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\DesignCraft-PTBR-MVP" "UninstallString" '$\"$INSTDIR\Desinstalar.exe$\"'
 SectionEnd
 Section "Uninstall"
   SetShellVarContext current
