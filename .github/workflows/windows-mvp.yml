@@ -34,23 +34,59 @@ jobs:
           if ((Get-Item "$env:RUNNER_TEMP/smoke.pdf").Length -lt 100) { throw 'Missing PDF' }
       - name: Build single-file installer
         run: |
-          $nsis = "${env:ProgramFiles(x86)}/NSIS/makensis.exe"
+          $nsis = Join-Path ${env:ProgramFiles(x86)} 'NSIS/makensis.exe'
           choco upgrade nsis --yes --no-progress
           if ($LASTEXITCODE -ne 0) { throw 'NSIS installation failed' }
-          $inputDir = (Resolve-Path './dist/DesignCraft-PTBR-Codex').Path
-          $outputFile = Join-Path $inputDir 'DesignCraft-PTBR-MVP-Setup.exe'
-          & $nsis "/DINPUT_DIR=$inputDir" "/DOUTPUT_FILE=$outputFile" ./packaging/windows/mvp-installer.nsi
+          if (-not (Test-Path -LiteralPath $nsis -PathType Leaf)) { throw "NSIS compiler not found: $nsis" }
+
+          $inputDir = [System.IO.Path]::GetFullPath((Resolve-Path -LiteralPath './dist/DesignCraft-PTBR-Codex').ProviderPath).TrimEnd('\')
+          $requiredFiles = @(
+            'designcraft.exe',
+            'designcraft-cli.exe',
+            'designcraft-review-lab.exe',
+            'Iniciar-DesignCraft.cmd',
+            'LEIA-ME.txt',
+            'LICENSE-MIT',
+            'LICENSE-APACHE',
+            'SHA256SUMS.txt',
+            'NOTICE',
+            'ASSETS.md'
+          )
+          foreach ($name in $requiredFiles) {
+            $path = Join-Path $inputDir $name
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Required installer input missing: $path" }
+          }
+          foreach ($name in @('assets', 'docs')) {
+            $path = Join-Path $inputDir $name
+            if (-not (Test-Path -LiteralPath $path -PathType Container)) { throw "Required installer directory missing: $path" }
+          }
+
+          $dist = Split-Path -Parent $inputDir
+          $installer = Join-Path $dist 'DesignCraft-PTBR-MVP-Setup.exe'
+          if (Test-Path -LiteralPath $installer) { Remove-Item -LiteralPath $installer -Force }
+          $outputFile = Join-Path $env:RUNNER_TEMP 'DesignCraft-PTBR-MVP-Setup.exe'
+          if (Test-Path -LiteralPath $outputFile) { Remove-Item -LiteralPath $outputFile -Force }
+
+          $inputDirForNsis = $inputDir.Replace('"', '\"')
+          $outputFileForNsis = $outputFile.Replace('"', '\"')
+          & $nsis "/DINPUT_DIR=$inputDirForNsis" "/DOUTPUT_FILE=$outputFileForNsis" ./packaging/windows/mvp-installer.nsi
           if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
+          if (-not (Test-Path -LiteralPath $outputFile -PathType Leaf)) { throw "NSIS did not create the installer: $outputFile" }
+          if ((Get-Item -LiteralPath $outputFile).Length -le 0) { throw 'NSIS created an empty installer' }
+          Move-Item -LiteralPath $outputFile -Destination $installer
       - name: Checksum installer
         run: |
-          $installer = './dist/DesignCraft-PTBR-Codex/DesignCraft-PTBR-MVP-Setup.exe'
-          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLower()
+          $installer = './dist/DesignCraft-PTBR-MVP-Setup.exe'
+          $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLower()
           "$hash  DesignCraft-PTBR-MVP-Setup.exe" | Set-Content "$installer.sha256" -Encoding ascii
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: DesignCraft-PTBR-Windows-x64
-          path: designcraft/dist/DesignCraft-PTBR-Codex/
+          path: |
+            designcraft/dist/DesignCraft-PTBR-Codex/
+            designcraft/dist/DesignCraft-PTBR-MVP-Setup.exe
+            designcraft/dist/DesignCraft-PTBR-MVP-Setup.exe.sha256
           if-no-files-found: error
           retention-days: 30
       - name: Publish downloadable GitHub preview
@@ -59,7 +95,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "windows-mvp-$env:GITHUB_SHA"
-          $installer = './dist/DesignCraft-PTBR-Codex/DesignCraft-PTBR-MVP-Setup.exe'
+          $installer = './dist/DesignCraft-PTBR-MVP-Setup.exe'
           $checksum = "$installer.sha256"
           $notes = Join-Path $env:RUNNER_TEMP 'release-notes.md'
           $notesBody = @'
