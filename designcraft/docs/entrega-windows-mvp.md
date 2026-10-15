@@ -28,9 +28,10 @@ Não há alegação de CI completo aprovado, validação WASM ou teste em Window
 Execute `build-windows.ps1` com Rust 1.95.0. Para o instalador, use NSIS 3.11
 ou superior, com `INPUT_DIR` apontando para `dist/DesignCraft-PTBR-Codex` e
 `OUTPUT_FILE` para o arquivo de saída. O workflow na raiz
-`.github/workflows/windows-mvp.yml` automatiza o build MSVC e o empacotamento.
-A execução remota desse workflow não foi acompanhada nesta sessão, pois a rede
-bloqueou a API do GitHub. A entrega local usa o build GNU descrito acima.
+`.github/workflows/windows-mvp.yml` automatiza o build MSVC, o empacotamento,
+o checksum e a publicação de uma prévia baixável no GitHub Releases para cada
+commit compilado da branch `main`. A execução remota depende do runner do
+GitHub Actions. A entrega local usa o build GNU descrito acima.
 
 ## Limites funcionais
 
