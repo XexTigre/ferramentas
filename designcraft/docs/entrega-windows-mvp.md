@@ -39,3 +39,14 @@ continua pendente de autenticação e teste com a conta do usuário. O laborató
 não chama um modelo: valida evidências e avaliações fornecidas. Dez rodadas
 simuladas não comprovam ganho estético. A calibração com julgamento humano,
 PDFs reais e conjunto de validação separado continua necessária.
+
+## Correção de compatibilidade do NSIS
+
+O pacote NSIS 3.13.0 instalado pelo Chocolatey no runner não fornece o stub
+`amd64-unicode`. O script agora usa o stub Unicode x86 padrão, que executa em
+Windows x64 e instala os mesmos três programas x64. Uma verificação na abertura
+do instalador impede instalação em Windows de 32 bits. A arquitetura do
+instalador não altera a arquitetura dos aplicativos.
+
+O upload de artefatos também executa após falhas, preservando os binários
+portáteis já compilados caso uma etapa posterior de empacotamento falhe.
