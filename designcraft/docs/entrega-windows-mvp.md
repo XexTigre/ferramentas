@@ -1,53 +1,37 @@
-# Entrega Windows do MVP — 15/10/2026
+# Entrega da candidata Windows do DesignCraft PT-BR
 
-O código-fonte permanece aberto no repositório. O instalador reúne o editor,
-a CLI e o laboratório separado, cria um atalho com `DESIGNCRAFT_PROPOSALS=1`
-e instala no perfil do usuário, sem elevação. Requer Windows 10/11 x64.
-Não inclui Codex, conta, assinatura do modelo ou Poppler.
+## Estado
 
-## Evidências desta entrega
+A entrega segue como **candidata** até o workflow do Windows passar e a validação local concluir editor, conta Codex e laboratório PDF. O instalador não deve ser tratado como substituto da versão em uso antes desses gates.
 
-- Rust 1.95.0, lockfile fixado, build release dos três executáveis para
-  `x86_64-pc-windows-gnu` no Linux, com recursos Windows obrigatórios.
-- Formato PE x64 e dependências diretas restritas a DLLs do Windows.
-- 487 testes nativos aprovados; um auxiliar de subprocesso ignorado na execução
-  direta, conforme a suíte. Mais 12 testes do laboratório com Poppler aprovados.
-- Clippy do laboratório sem avisos, formatação dos arquivos Rust alterados,
-  21 crates sem violações de camadas e 58 assets atribuídos.
-- Binários Windows executados via Wine 10: editor exibiu o exemplo e respondeu
-  `document.inspect` com quatro páginas; captura visual conferida; CLI exportou
-  PDF de quatro páginas; laboratório avaliou dez rodadas com notas simuladas.
+O caminho originalmente reservado para a candidata já estava ocupado por uma instalação DesignCraft 0.7.1 em execução. Para permitir teste paralelo, esta candidata usa:
 
-O `cargo xtask ci` completo foi executado e parou em diferenças de formatação
-preexistentes em arquivos fora desta alteração. Seus passos posteriores não
-foram executados pelo agregador; os checks acima foram executados separadamente.
-Não há alegação de CI completo aprovado, validação WASM ou teste em Windows real.
+- Aplicativo: %LOCALAPPDATA%\DesignCraft-PTBR-MVP-Candidato
+- Perfil: %APPDATA%\DesignCraft-PTBR-MVP-Candidato
+- Ferramentas Poppler: %LOCALAPPDATA%\DesignCraft-PTBR-MVP-Tools\poppler-26.09.0
 
-## Reproduzir no Windows
+Os diretórios DesignCraft, DesignCraft-PTBR e DesignCraft-PTBR-MVP existentes ficam fora do pacote. O instalador não copia configurações, histórico ou credenciais entre esses perfis.
 
-Execute `build-windows.ps1` com Rust 1.95.0. Para o instalador, use NSIS 3.11
-ou superior, com `INPUT_DIR` apontando para `dist/DesignCraft-PTBR-Codex` e
-`OUTPUT_FILE` para o arquivo de saída. O workflow na raiz
-`.github/workflows/windows-mvp.yml` automatiza o build MSVC, o empacotamento,
-o checksum e a publicação de uma prévia baixável no GitHub Releases para cada
-commit compilado da branch `main`. A execução remota depende do runner do
-GitHub Actions. A entrega local usa o build GNU descrito acima.
+## Conteúdo e empacotamento
 
-## Limites funcionais
+packaging/windows/payload.json é a fonte da lista de arquivos instalados. build-windows.ps1 confere cada origem, prepara uma pasta limpa, grava versão/commit e hashes e gera as macros NSIS de instalação, remoção e limpeza das pastas vazias. O NSIS coloca cada arquivo no caminho declarado pelo manifesto. A desinstalação preserva perfil, documentos e conteúdo que não pertença ao manifesto.
 
-A abertura e a exportação foram verificadas via Wine; a conversa real com Codex
-continua pendente de autenticação e teste com a conta do usuário. O laboratório
-não chama um modelo: valida evidências e avaliações fornecidas. Dez rodadas
-simuladas não comprovam ganho estético. A calibração com julgamento humano,
-PDFs reais e conjunto de validação separado continua necessária.
+O instalador é gravado ao lado da pasta portátil. O arquivo portátil é produzido em ZIP sem o instalador. Os dois artefatos recebem checksum e são originados do mesmo pacote e commit.
 
-## Correção de compatibilidade do NSIS
+## Laboratório PDF
 
-O pacote NSIS 3.13.0 instalado pelo Chocolatey no runner não fornece o stub
-`amd64-unicode`. O script agora usa o stub Unicode x86 padrão, que executa em
-Windows x64 e instala os mesmos três programas x64. Uma verificação na abertura
-do instalador impede instalação em Windows de 32 bits. A arquitetura do
-instalador não altera a arquitetura dos aplicativos.
+O DesignCraft não redistribui o Poppler no instalador. Install-ReviewLabTools.ps1 baixa a versão 26.09.0 do pacote para Windows, compara o SHA-256 registrado em TERCEIROS.txt, exige as três ferramentas e seus arquivos de licença e não altera o PATH do sistema. Executar-Laboratorio.cmd acrescenta o binário Poppler ao ambiente daquele processo.
 
-O upload de artefatos também executa após falhas, preservando os binários
-portáteis já compilados caso uma etapa posterior de empacotamento falhe.
+O laboratório continua sendo uma ferramenta separada. prepare captura evidências PDF; evaluate aplica as regras a avaliações fornecidas. O laboratório não executa um modelo nem comprova qualidade estética. Veja laboratorio-pdf-identidade.md para limites e critérios.
+
+## Gates automatizados
+
+No Windows, o workflow confere o formato do crate de laboratório alterado e executa Clippy, os testes do workspace, conferência de assets/camadas e verificações WASM. Também roda testes de captura PDF com Poppler, compila os três executáveis e exporta PDF pela CLI. Depois compila e instala o NSIS no destino padrão por usuário e em um caminho de teste com espaços e acentos, confere cada arquivo e checksum, executa a CLI e o laboratório, rejeita um arquivo inválido, reinstala e desinstala a candidata.
+
+O teste acrescenta um arquivo manual na pasta de instalação antes da remoção e exige que ele permaneça; também exige a retirada do atalho e da entrada do Registro. O job de compilação tem somente permissão de leitura. A publicação de uma prévia só ocorre por despacho manual na branch main, após o usuário concluir a validação local desta candidata.
+
+## Validação local e retorno
+
+Antes de usar documentos reais, criar/restaurar um backup com o DesignCraft fechado e testar a restauração. Usar cópias de documentos e comparar a exportação com a versão atual. A conversa Codex deve usar a instalação e autenticação local, e o laboratório deve revisar um PDF conhecido e um PDF exportado pela candidata.
+
+Manter a instalação anterior disponível por sete dias de uso efetivo. Se houver perda de conteúdo, falha ao salvar, edição do documento errado, falha de autenticação ou exportação que prejudique o trabalho, interromper o teste e voltar à instalação anterior. A remoção da instalação antiga depende de revisão do período e confirmação do usuário.
