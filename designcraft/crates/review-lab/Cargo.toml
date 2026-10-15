@@ -1,0 +1,21 @@
+[package]
+name = "designcraft-review-lab"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+poppler-tests = []
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+image = { workspace = true }
+sha2 = "0.10"
+
+[dev-dependencies]
+tempfile = { workspace = true }

@@ -1,0 +1,34 @@
+{
+  "origin": "fixture",
+  "judge_id": "TEMPLATE_NOT_A_REAL_JUDGMENT",
+  "brief_sha256": "fa4c43368f1ded9c32205a233147cf21732273de508da2d24fa3de4b7ebff395",
+  "a_pdf_sha256": "REPLACE_FROM_PACKET_A",
+  "b_pdf_sha256": "REPLACE_FROM_PACKET_B",
+  "a": {
+    "dimensions": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "macro_quality": 0,
+    "micro_quality": 0
+  },
+  "b": {
+    "dimensions": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "macro_quality": 0,
+    "micro_quality": 0
+  },
+  "seen_views": [],
+  "macro_observation": "PREENCHER com observações específicas; este arquivo não contém julgamento real.",
+  "micro_observation": "PREENCHER e citar todas as vistas reais; não inventar inspeção.",
+  "user_tradeoff": "PREENCHER com a tarefa e a identidade reais; não usar os valores deste exemplo.",
+  "reported_tokens": 0
+}

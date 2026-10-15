@@ -1,31 +1,25 @@
 $ErrorActionPreference = 'Stop'
-
-Write-Host 'DesignCraft pt-BR + Codex/MCP' -ForegroundColor Cyan
-
-if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
-    throw 'Cargo/Rust não encontrado. Instale o Rust 1.95 ou superior e execute este script novamente.'
+Push-Location $PSScriptRoot
+try {
+    & cargo build --locked --release -p designcraft -p designcraft-cli -p designcraft-review-lab
+    if ($LASTEXITCODE -ne 0) { throw 'Falha no cargo build.' }
+    $metadataJson = & cargo metadata --locked --format-version 1 --no-deps
+    if ($LASTEXITCODE -ne 0) { throw 'Falha no cargo metadata.' }
+    $metadata = $metadataJson | ConvertFrom-Json
+    $dist = Join-Path $PSScriptRoot 'dist/DesignCraft-PTBR-Codex'
+    New-Item -ItemType Directory -Force -Path $dist | Out-Null
+    foreach ($name in @('designcraft.exe', 'designcraft-cli.exe', 'designcraft-review-lab.exe')) {
+        Copy-Item (Join-Path $metadata.target_directory "release/$name") $dist -Force
+    }
+    foreach ($name in @('Iniciar-DesignCraft.cmd', 'LEIA-ME.txt')) {
+        Copy-Item (Join-Path $PSScriptRoot "packaging/windows/$name") $dist -Force
+    }
+    Copy-Item (Join-Path $PSScriptRoot 'LICENSE-MIT') $dist -Force
+    Copy-Item (Join-Path $PSScriptRoot 'LICENSE-APACHE') $dist -Force
+    Get-ChildItem $dist -Filter '*.exe' | Get-FileHash -Algorithm SHA256 |
+        ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
+        Set-Content (Join-Path $dist 'SHA256SUMS.txt')
+    Write-Host "Build concluído: $dist"
+} finally {
+    Pop-Location
 }
-
-$rust = & rustc --version
-Write-Host "Rust: $rust"
-
-$codex = Get-Command codex -ErrorAction SilentlyContinue
-if ($codex) {
-    Write-Host "Codex encontrado: $($codex.Source)"
-} elseif ($env:DESIGNCRAFT_CODEX_BIN -and (Test-Path $env:DESIGNCRAFT_CODEX_BIN)) {
-    Write-Host "Codex definido por DESIGNCRAFT_CODEX_BIN: $env:DESIGNCRAFT_CODEX_BIN"
-} else {
-    Write-Warning 'Codex não foi encontrado agora. A compilação continuará, mas o chat precisará do Codex instalado ou de DESIGNCRAFT_CODEX_BIN.'
-}
-
-& cargo build --release -p designcraft -p designcraft-cli
-if ($LASTEXITCODE -ne 0) { throw 'Falha no cargo build.' }
-
-$dist = Join-Path $PSScriptRoot 'dist\DesignCraft-PTBR-Codex'
-New-Item -ItemType Directory -Force -Path $dist | Out-Null
-Copy-Item (Join-Path $PSScriptRoot 'target\release\designcraft.exe') $dist -Force
-Copy-Item (Join-Path $PSScriptRoot 'target\release\designcraft-cli.exe') $dist -Force
-
-Write-Host ''
-Write-Host "Build concluído: $dist" -ForegroundColor Green
-Write-Host 'Mantenha designcraft.exe e designcraft-cli.exe na mesma pasta.'

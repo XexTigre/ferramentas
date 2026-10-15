@@ -1,0 +1,15 @@
+DesignCraft PT-BR — MVP experimental para Windows x64
+
+Extraia todos os arquivos para uma pasta e use Iniciar-DesignCraft.cmd.
+O inicializador ativa propostas revisáveis. Mantenha designcraft.exe e
+ designcraft-cli.exe juntos. O chat requer Codex instalado e autenticado;
+a assinatura do modelo e as credenciais não estão incluídas.
+
+O laboratório designcraft-review-lab.exe é uma ferramenta de linha de comando,
+separada da interface. O comando prepare requer pdfinfo, pdftotext e pdftoppm
+(Poppler) no PATH. Evaluate valida evidências e avaliações fornecidas;
+ainda não chama um modelo nem comprova melhoria estética por si só.
+Consulte crates/review-lab/README.md e docs/laboratorio-pdf-identidade.md no GitHub.
+
+Este pacote é experimental e não tem assinatura digital. A compilação não
+substitui validação com a sua conta, PDFs reais e avaliação humana cega.

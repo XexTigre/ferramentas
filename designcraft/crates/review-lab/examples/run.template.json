@@ -1,0 +1,25 @@
+{
+  "policy": {
+    "brief_sha256": "fa4c43368f1ded9c32205a233147cf21732273de508da2d24fa3de4b7ebff395",
+    "weights": [
+      0.3,
+      0.25,
+      0.2,
+      0.15,
+      0.1
+    ],
+    "minimum_gain": 2.0,
+    "max_rounds": 10,
+    "token_budget": 100000,
+    "max_file_growth": 1.2
+  },
+  "brief": "brief.md",
+  "baseline": "baseline/packet.json",
+  "rounds": [
+    {
+      "a": "baseline/packet.json",
+      "b": "candidate/packet.json",
+      "judgment": "judgment.json"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+name: Windows MVP
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['designcraft/**', '.github/workflows/windows-mvp.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: designcraft
+        shell: pwsh
+    env:
+      CARGO_BUILD_JOBS: '2'
+      DESIGNCRAFT_REQUIRE_WINRES: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust 1.95
+        run: rustup toolchain install 1.95.0 --profile minimal
+      - name: Select toolchain
+        run: rustup override set 1.95.0
+      - name: Laboratory policy tests
+        run: cargo test --locked -p designcraft-review-lab
+      - name: Build portable executables
+        run: ./build-windows.ps1
+      - name: CLI smoke test
+        run: |
+          ./dist/DesignCraft-PTBR-Codex/designcraft-cli.exe run --sample --export "$env:RUNNER_TEMP/smoke.pdf"
+          if ($LASTEXITCODE -ne 0) { throw 'CLI smoke test failed' }
+          if ((Get-Item "$env:RUNNER_TEMP/smoke.pdf").Length -lt 100) { throw 'Missing PDF' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DesignCraft-PTBR-Windows-x64
+          path: designcraft/dist/DesignCraft-PTBR-Codex/
+          if-no-files-found: error
+          retention-days: 30
