@@ -1,15 +1,32 @@
 name: Windows MVP
+
 on:
   workflow_dispatch:
+    inputs:
+      publish_preview:
+        description: Publish a passing main build as a downloadable preview
+        required: false
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ['designcraft/**', '.github/workflows/windows-mvp.yml']
+  pull_request:
+    paths: ['designcraft/**', '.github/workflows/windows-mvp.yml']
+
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: windows-mvp-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: designcraft
@@ -19,95 +36,94 @@ jobs:
       DESIGNCRAFT_REQUIRE_WINRES: '1'
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Rust 1.95
         run: rustup toolchain install 1.95.0 --profile minimal
-      - name: Select toolchain
-        run: rustup override set 1.95.0
-      - name: Laboratory policy tests
-        run: cargo test --locked -p designcraft-review-lab
+      - name: Select toolchain and WebAssembly target
+        run: |
+          rustup override set 1.95.0
+          rustup component add rustfmt clippy --toolchain 1.95.0
+          rustup target add wasm32-unknown-unknown --toolchain 1.95.0
+      - name: Install pinned Poppler for laboratory checks
+        run: |
+          $data = Join-Path $env:RUNNER_TEMP 'DesignCraft laboratório'
+          $root = Join-Path $data 'DesignCraft-PTBR-MVP-Tools/poppler-26.09.0'
+          ./packaging/windows/Install-ReviewLabTools.ps1 -InstallRoot $root
+          Add-Content -LiteralPath $env:GITHUB_PATH -Value (Join-Path $root 'Library/bin')
+      - name: Workspace quality gates
+        run: |
+          cargo fmt --package designcraft-review-lab -- --check
+          if ($LASTEXITCODE -ne 0) { throw 'Formatting check failed for the changed review-lab crate.' }
+          cargo clippy --workspace --all-targets -- -D warnings
+          if ($LASTEXITCODE -ne 0) { throw 'Workspace Clippy check failed.' }
+          cargo test --workspace
+          if ($LASTEXITCODE -ne 0) { throw 'Workspace tests failed.' }
+          cargo xtask assets
+          if ($LASTEXITCODE -ne 0) { throw 'Asset attribution check failed.' }
+          cargo xtask layers
+          if ($LASTEXITCODE -ne 0) { throw 'Dependency-layer check failed.' }
+          cargo xtask wasm
+          if ($LASTEXITCODE -ne 0) { throw 'WebAssembly checks failed.' }
+      - name: Review laboratory PDF integration tests
+        run: cargo test --locked -p designcraft-review-lab --features poppler-tests
       - name: Build portable executables
         run: ./build-windows.ps1
-      - name: CLI smoke test
+      - name: CLI PDF smoke test
         run: |
-          ./dist/DesignCraft-PTBR-Codex/designcraft-cli.exe run --sample --export "$env:RUNNER_TEMP/smoke.pdf"
+          $pdf = Join-Path $env:RUNNER_TEMP 'designcraft-cli-smoke.pdf'
+          ./dist/DesignCraft-PTBR-Codex/designcraft-cli.exe run --sample --export $pdf
           if ($LASTEXITCODE -ne 0) { throw 'CLI smoke test failed' }
-          if ((Get-Item "$env:RUNNER_TEMP/smoke.pdf").Length -lt 100) { throw 'Missing PDF' }
-      - name: Build single-file installer
-        run: |
-          $nsis = Join-Path ${env:ProgramFiles(x86)} 'NSIS/makensis.exe'
-          choco upgrade nsis --yes --no-progress
-          if ($LASTEXITCODE -ne 0) { throw 'NSIS installation failed' }
-          if (-not (Test-Path -LiteralPath $nsis -PathType Leaf)) { throw "NSIS compiler not found: $nsis" }
-
-          $inputDir = [System.IO.Path]::GetFullPath((Resolve-Path -LiteralPath './dist/DesignCraft-PTBR-Codex').ProviderPath).TrimEnd('\')
-          $requiredFiles = @(
-            'designcraft.exe',
-            'designcraft-cli.exe',
-            'designcraft-review-lab.exe',
-            'Iniciar-DesignCraft.cmd',
-            'LEIA-ME.txt',
-            'LICENSE-MIT',
-            'LICENSE-APACHE',
-            'SHA256SUMS.txt',
-            'NOTICE',
-            'ASSETS.md'
-          )
-          foreach ($name in $requiredFiles) {
-            $path = Join-Path $inputDir $name
-            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Required installer input missing: $path" }
-          }
-          foreach ($name in @('assets', 'docs')) {
-            $path = Join-Path $inputDir $name
-            if (-not (Test-Path -LiteralPath $path -PathType Container)) { throw "Required installer directory missing: $path" }
-          }
-
-          $dist = Split-Path -Parent $inputDir
-          $installer = Join-Path $dist 'DesignCraft-PTBR-MVP-Setup.exe'
-          if (Test-Path -LiteralPath $installer) { Remove-Item -LiteralPath $installer -Force }
-          $outputFile = Join-Path $env:RUNNER_TEMP 'DesignCraft-PTBR-MVP-Setup.exe'
-          if (Test-Path -LiteralPath $outputFile) { Remove-Item -LiteralPath $outputFile -Force }
-
-          $inputDirForNsis = $inputDir.Replace('"', '\"')
-          $outputFileForNsis = $outputFile.Replace('"', '\"')
-          & $nsis "/DINPUT_DIR=$inputDirForNsis" "/DOUTPUT_FILE=$outputFileForNsis" ./packaging/windows/mvp-installer.nsi
-          if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
-          if (-not (Test-Path -LiteralPath $outputFile -PathType Leaf)) { throw "NSIS did not create the installer: $outputFile" }
-          if ((Get-Item -LiteralPath $outputFile).Length -le 0) { throw 'NSIS created an empty installer' }
-          Move-Item -LiteralPath $outputFile -Destination $installer
-      - name: Checksum installer
-        run: |
-          $installer = './dist/DesignCraft-PTBR-MVP-Setup.exe'
-          $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLower()
-          "$hash  DesignCraft-PTBR-MVP-Setup.exe" | Set-Content "$installer.sha256" -Encoding ascii
+          if ((Get-Item -LiteralPath $pdf).Length -lt 100) { throw 'CLI created an empty PDF' }
+      - name: Build and verify installer
+        run: ./packaging/windows/build-installer.ps1 -PortableDirectory './dist/DesignCraft-PTBR-Codex'
+      - name: Test installation and uninstall
+        run: ./packaging/windows/test-installer.ps1 -InstallerPath './dist/DesignCraft-PTBR-MVP-Setup.exe' -PayloadManifestPath './packaging/windows/payload.json' -LabPdfPath (Join-Path $env:RUNNER_TEMP 'designcraft-cli-smoke.pdf') -LocalAppDataPath (Join-Path $env:RUNNER_TEMP 'DesignCraft laboratório')
+      - name: Create portable archive and hashes
+        run: ./packaging/windows/package-release.ps1
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: DesignCraft-PTBR-Windows-x64
+          name: DesignCraft-PTBR-Windows-x64-${{ github.sha }}
           path: |
-            designcraft/dist/DesignCraft-PTBR-Codex/
+            designcraft/dist/DesignCraft-PTBR-Codex.zip
+            designcraft/dist/DesignCraft-PTBR-Codex.zip.sha256
             designcraft/dist/DesignCraft-PTBR-MVP-Setup.exe
             designcraft/dist/DesignCraft-PTBR-MVP-Setup.exe.sha256
           if-no-files-found: error
           retention-days: 30
-      - name: Publish downloadable GitHub preview
-        if: github.ref == 'refs/heads/main'
+
+  publish-preview:
+    needs: windows
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_preview }}
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: DesignCraft-PTBR-Windows-x64-${{ github.sha }}
+          path: dist
+      - name: Publish preview only after explicit dispatch
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: pwsh
         run: |
           $tag = "windows-mvp-$env:GITHUB_SHA"
           $installer = './dist/DesignCraft-PTBR-MVP-Setup.exe'
-          $checksum = "$installer.sha256"
+          $portable = './dist/DesignCraft-PTBR-Codex.zip'
+          $installerHash = "$installer.sha256"
+          $portableHash = "$portable.sha256"
           $notes = Join-Path $env:RUNNER_TEMP 'release-notes.md'
-          $notesBody = @'
-          Instalador experimental DesignCraft PT-BR MVP para Windows x64.
-          O launcher ativa propostas revisáveis. Requer Codex instalado e autenticado para usar o chat.
-          O laboratório de PDF ainda não chama um modelo nem comprova melhoria visual.
-          '@
-          Set-Content -Path $notes -Value $notesBody -Encoding utf8
+          @'
+          Candidata DesignCraft PT-BR MVP para Windows 10/11 x64.
+          Pacote validado pelo workflow Windows do commit associado a esta versão.
+          O chat requer Codex instalado e autenticado. O laboratório baixa Poppler
+          separadamente, confere o hash e preserva a licença GPL fornecida.
+          '@ | Set-Content -LiteralPath $notes -Encoding utf8
           gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag $installer $checksum --repo $env:GITHUB_REPOSITORY --clobber
+            gh release upload $tag $installer $installerHash $portable $portableHash --repo $env:GITHUB_REPOSITORY --clobber
           } else {
-            gh release create $tag $installer $checksum --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title 'DesignCraft PT-BR MVP para Windows' --notes-file $notes --prerelease
+            gh release create $tag $installer $installerHash $portable $portableHash --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title 'DesignCraft PT-BR MVP para Windows' --notes-file $notes --prerelease
           }
-          if ($LASTEXITCODE -ne 0) { throw 'GitHub release publication failed' }
+          if ($LASTEXITCODE -ne 0) { throw 'GitHub preview publication failed' }

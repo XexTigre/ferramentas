@@ -1,16 +1,33 @@
-DesignCraft PT-BR — MVP experimental para Windows 10/11 x64
+DesignCraft PT-BR 0.7.1 — MVP candidato para Windows 10/11 x64
 
-Use o instalador ou extraia o pacote portatil e execute Iniciar-DesignCraft.cmd.
-O instalador cria um atalho no menu Iniciar e permite desinstalar pelo Windows.
-O inicializador ativa propostas revisáveis. Mantenha designcraft.exe e
- designcraft-cli.exe juntos. O chat requer Codex instalado e autenticado;
-a assinatura do modelo e as credenciais não estão incluídas.
+INSTALAÇÃO
+Execute DesignCraft-PTBR-MVP-Setup.exe ou extraia o pacote portátil. O
+instalador cria o atalho DesignCraft-PTBR-MVP-Candidato no Menu Iniciar e uma
+entrada de desinstalação em %LOCALAPPDATA%\DesignCraft-PTBR-MVP-Candidato.
+Essa pasta preserva versões DesignCraft que já estejam instaladas.
 
-O laboratório designcraft-review-lab.exe é uma ferramenta de linha de comando,
-separada da interface. O comando prepare requer pdfinfo, pdftotext e pdftoppm
-(Poppler) no PATH. Evaluate valida evidências e avaliações fornecidas;
-ainda não chama um modelo nem comprova melhoria estética por si só.
-Consulte crates/review-lab/README.md e docs/laboratorio-pdf-identidade.md no GitHub.
+PERFIL E DOCUMENTOS
+O inicializador Iniciar-DesignCraft.cmd ativa propostas revisáveis e usa
+%APPDATA%\DesignCraft-PTBR-MVP-Candidato para preferências, histórico local e
+recuperação. Esse perfil é separado dos perfis DesignCraft e DesignCraft-PTBR.
+A desinstalação preserva os perfis, documentos do usuário e arquivos colocados
+manualmente na pasta.
 
-Este pacote é experimental e não tem assinatura digital. A compilação não
-substitui validação com a sua conta, PDFs reais e avaliação humana cega.
+CHAT CODEX
+Instale e autentique o Codex no Windows antes de abrir o chat. A assinatura do
+modelo e as credenciais não estão incluídas no DesignCraft nem no pacote.
+
+LABORATÓRIO PDF
+O executável designcraft-review-lab.exe é uma ferramenta separada da interface.
+Execute Instalar-Ferramentas-Laboratorio.cmd uma vez para instalar Poppler 26.09.0
+na pasta local do usuário. O script confere o SHA-256 e mantém os executáveis
+fora do PATH global. Em seguida, use Executar-Laboratorio.cmd prepare arquivo.pdf
+pasta-de-evidencias. O comando evaluate valida evidências e avaliações fornecidas;
+não chama um modelo nem comprova melhoria estética por si só.
+
+SHA256SUMS.txt contém hashes dos arquivos do pacote. BUILD-INFO.txt identifica
+versão e commit. TERCEIROS.txt registra a procedência e a licença do Poppler.
+
+Este pacote é experimental e não tem assinatura digital. Valide com cópias dos
+documentos antes de usar em trabalho original. Consulte docs do laboratório PDF
+no repositório para conhecer limites e critérios de avaliação.

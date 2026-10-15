@@ -131,6 +131,8 @@ Newest first.
 
 - **2026-10-15** · PT-BR fork: offline PDF review laboratory with complete macro/micro evidence, up to ten evaluated revisions, conservative content/geometry guards and fixture-based regression tests. Human-calibrated brand judgment and live model execution remain unvalidated; see `docs/laboratorio-pdf-identidade.md`. No readiness percentage change.
 
+- **2026-10-15** · PT-BR fork: Windows candidate now has a manifest-driven NSIS payload, isolated install/profile paths, a per-user Poppler setup pinned by SHA-256, and CI acceptance checks for install, CLI, PDF capture and data-preserving uninstall. The Windows workflow still must pass, followed by authenticated Codex and real-document validation on the target PC. No readiness percentage change.
+
 - **2026-10-14** · PT-BR fork: opt-in native proposal MVP (`DESIGNCRAFT_PROPOSALS=1`), isolated text/size/color edits, original/proposal previews, conflict-checked application and one-step Undo. See `docs/experimental-proposals.md`; authenticated chat and Windows validation remain pending. No readiness percentage change.
 
 - **2026-10-12** · macOS Dock Quit uses the same unsaved-document prompts as window and menu Quit. Repeated requests keep the current answers; Cancel retains every tab and unsaved recovery checkpoint, and completed Save/Don't Save answers exit through the ordinary event loop. No readiness percentage change.

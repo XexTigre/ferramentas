@@ -135,6 +135,23 @@ fn save_view(root: &Path, id: String, img: &image::RgbaImage) -> Result<View, St
     Ok(View { id, file, sha256: digest(&read_bounded(&path, 32 * 1024 * 1024)?), width: img.width(), height: img.height() })
 }
 
+fn read_poppler_text(path: &Path, max_bytes: u64) -> Result<String, String> {
+    let bytes = read_bounded(path, max_bytes)?;
+    // pdfinfo uses the Windows ANSI code page for localized metadata on Windows. Metadata is
+    // diagnostic here; numeric page geometry is ASCII, so preserve the capture instead of
+    // failing the entire review packet on a localized timestamp or title.
+    let text = String::from_utf8_lossy(&bytes).into_owned();
+    fs::write(path, text.as_bytes()).map_err(|e| e.to_string())?;
+    Ok(text)
+}
+
+fn parse_page_count(info: &str) -> Result<usize, String> {
+    info.lines()
+        .find_map(|line| line.strip_prefix("Pages:"))
+        .and_then(|value| value.trim().parse::<usize>().ok())
+        .ok_or_else(|| "could not read page count".into())
+}
+
 /// Produces one overview and four non-overlapping 2x2 crops per page, every page every round.
 /// Micro views use a 1920px-long-edge page render, not a guarantee of all possible micro defects.
 pub fn prepare(pdf: &Path, out: &Path) -> Result<Packet, String> {
@@ -149,18 +166,17 @@ pub fn prepare(pdf: &Path, out: &Path) -> Result<Packet, String> {
     let out = capture_root.as_path();
     let result = (|| {
         let mut info = Command::new("pdfinfo");
-        info.arg(&pdf);
+        info.arg("-isodates").arg(&pdf);
         run(&mut info, &out.join("pdfinfo.txt"), &out.join("pdfinfo.stderr"))?;
-        let info = String::from_utf8(read_bounded(&out.join("pdfinfo.txt"), 1024 * 1024)?).map_err(|e| e.to_string())?;
-        let pages =
-            info.lines().find_map(|l| l.strip_prefix("Pages:")).and_then(|v| v.trim().parse::<usize>().ok()).ok_or("could not read page count")?;
+        let info = read_poppler_text(&out.join("pdfinfo.txt"), 1024 * 1024)?;
+        let pages = parse_page_count(&info)?;
         if !(1..=8).contains(&pages) {
             return Err("closed-test MVP supports 1..8 pages; no silently skipped pages".into());
         }
         let mut boxes = Command::new("pdfinfo");
-        boxes.args(["-box", "-f", "1", "-l", &pages.to_string()]).arg(&pdf);
+        boxes.args(["-isodates", "-box", "-f", "1", "-l", &pages.to_string()]).arg(&pdf);
         run(&mut boxes, &out.join("geometry.txt"), &out.join("geometry.stderr"))?;
-        let data = String::from_utf8(read_bounded(&out.join("geometry.txt"), 1024 * 1024)?).map_err(|e| e.to_string())?;
+        let data = read_poppler_text(&out.join("geometry.txt"), 1024 * 1024)?;
         let mut geometry = vec![];
         for line in data.lines().filter(|l| l.starts_with("Page") && l.contains("size:")) {
             let Some((_, tail)) = line.split_once("size:") else { continue };
@@ -173,7 +189,7 @@ pub fn prepare(pdf: &Path, out: &Path) -> Result<Packet, String> {
             return Err("incomplete page geometry".into());
         }
         let mut text = Command::new("pdftotext");
-        text.arg("-raw").arg(&pdf).arg(out.join("text.txt"));
+        text.args(["-raw", "-enc", "UTF-8"]).arg(&pdf).arg(out.join("text.txt"));
         run(&mut text, &out.join("text.stdout"), &out.join("text.stderr"))?;
         let text = String::from_utf8(read_bounded(&out.join("text.txt"), 4 * 1024 * 1024)?).map_err(|e| e.to_string())?;
         let normalized = text.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -245,4 +261,17 @@ pub fn load(path: &Path) -> Result<Packet, String> {
 pub fn absolute(base: &Path, path: &str) -> PathBuf {
     let p = Path::new(path);
     if p.is_absolute() { p.to_path_buf() } else { base.join(p) }
+}
+
+#[cfg(test)]
+mod localized_poppler_tests {
+    use super::parse_page_count;
+
+    #[test]
+    fn localized_pdfinfo_metadata_does_not_block_ascii_page_count() {
+        let windows_ansi_output = b"Pages: 8\nCreationDate: Hora Padr\xe3o de Buenos Aires\n";
+        let decoded = String::from_utf8_lossy(windows_ansi_output);
+        assert_eq!(parse_page_count(&decoded), Ok(8));
+        assert!(decoded.contains("Pages: 8"));
+    }
 }

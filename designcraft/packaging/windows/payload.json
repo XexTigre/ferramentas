@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    { "source": "release:designcraft.exe", "destination": "designcraft.exe" },
+    { "source": "release:designcraft-cli.exe", "destination": "designcraft-cli.exe" },
+    { "source": "release:designcraft-review-lab.exe", "destination": "designcraft-review-lab.exe" },
+    { "source": "repo:packaging/windows/Iniciar-DesignCraft.cmd", "destination": "Iniciar-DesignCraft.cmd" },
+    { "source": "repo:packaging/windows/Executar-Laboratorio.cmd", "destination": "Executar-Laboratorio.cmd" },
+    { "source": "repo:packaging/windows/Instalar-Ferramentas-Laboratorio.cmd", "destination": "Instalar-Ferramentas-Laboratorio.cmd" },
+    { "source": "repo:packaging/windows/Install-ReviewLabTools.ps1", "destination": "Install-ReviewLabTools.ps1" },
+    { "source": "repo:packaging/windows/LEIA-ME.txt", "destination": "LEIA-ME.txt" },
+    { "source": "repo:packaging/windows/TERCEIROS.txt", "destination": "TERCEIROS.txt" },
+    { "source": "repo:LICENSE-MIT", "destination": "LICENSE-MIT" },
+    { "source": "repo:LICENSE-APACHE", "destination": "LICENSE-APACHE" },
+    { "source": "repo:NOTICE", "destination": "NOTICE" },
+    { "source": "repo:ASSETS.md", "destination": "ASSETS.md" },
+    { "source": "repo:assets/app-icon/LICENSE.txt", "destination": "assets/app-icon/LICENSE.txt" },
+    { "source": "repo:docs/brand/LICENSE-brand.txt", "destination": "docs/brand/LICENSE-brand.txt" },
+    { "source": "repo:assets/fonts/OFL-Inter.txt", "destination": "assets/fonts/OFL-Inter.txt" },
+    { "source": "repo:assets/fonts/OFL-JetBrainsMono.txt", "destination": "assets/fonts/OFL-JetBrainsMono.txt" },
+    { "source": "repo:assets/fonts/OFL-SourceSans3.txt", "destination": "assets/fonts/OFL-SourceSans3.txt" },
+    { "source": "repo:assets/fonts/OFL-SourceSerif4.txt", "destination": "assets/fonts/OFL-SourceSerif4.txt" },
+    { "source": "generated:build-info", "destination": "BUILD-INFO.txt" },
+    { "source": "generated:checksums", "destination": "SHA256SUMS.txt" }
+  ]
+}

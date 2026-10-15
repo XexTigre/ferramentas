@@ -1,0 +1,18 @@
+DesignCraft PT-BR — dependências de terceiros para Windows
+
+Poppler para Windows, versão 26.09.0
+O DesignCraft não inclui os executáveis Poppler no instalador. O script
+Install-ReviewLabTools.ps1 baixa o arquivo Release-26.09.0-0.zip do projeto
+poppler-windows e confere este SHA-256 antes de extrair:
+7a6f256a0ddf7536182246a5733331bf4677cbcc34f4663774947ad34556c8d0
+
+Procedência do pacote: https://github.com/oschwartz10612/poppler-windows
+Receita de compilação Windows: https://github.com/conda-forge/poppler-feedstock
+Projeto Poppler: https://poppler.freedesktop.org/
+Licença do Poppler: GPL-2.0-or-later. Os textos de licença vêm na pasta
+share\poppler da instalação separada. O pacote completo de terceiros fica em
+%LOCALAPPDATA%\DesignCraft-PTBR-MVP-Tools e não altera o PATH do Windows.
+
+As ferramentas do laboratório são executadas pelo atalho de linha de comando
+Executar-Laboratorio.cmd. Remover o DesignCraft não apaga essa dependência
+separada nem a pasta de perfil %APPDATA%\DesignCraft-PTBR-MVP-Candidato.
