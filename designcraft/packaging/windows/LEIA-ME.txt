@@ -1,6 +1,7 @@
-DesignCraft PT-BR — MVP experimental para Windows x64
+DesignCraft PT-BR — MVP experimental para Windows 10/11 x64
 
-Extraia todos os arquivos para uma pasta e use Iniciar-DesignCraft.cmd.
+Use o instalador ou extraia o pacote portatil e execute Iniciar-DesignCraft.cmd.
+O instalador cria um atalho no menu Iniciar e permite desinstalar pelo Windows.
 O inicializador ativa propostas revisáveis. Mantenha designcraft.exe e
  designcraft-cli.exe juntos. O chat requer Codex instalado e autenticado;
 a assinatura do modelo e as credenciais não estão incluídas.

@@ -16,6 +16,11 @@ try {
     }
     Copy-Item (Join-Path $PSScriptRoot 'LICENSE-MIT') $dist -Force
     Copy-Item (Join-Path $PSScriptRoot 'LICENSE-APACHE') $dist -Force
+    foreach ($name in @('NOTICE', 'ASSETS.md', 'assets/app-icon/LICENSE.txt', 'docs/brand/LICENSE-brand.txt', 'assets/fonts/OFL-Inter.txt', 'assets/fonts/OFL-JetBrainsMono.txt', 'assets/fonts/OFL-SourceSans3.txt', 'assets/fonts/OFL-SourceSerif4.txt')) {
+        $destination = Join-Path $dist $name
+        New-Item -ItemType Directory -Force -Path (Split-Path $destination -Parent) | Out-Null
+        Copy-Item (Join-Path $PSScriptRoot $name) $destination -Force
+    }
     Get-ChildItem $dist -Filter '*.exe' | Get-FileHash -Algorithm SHA256 |
         ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
         Set-Content (Join-Path $dist 'SHA256SUMS.txt')

@@ -32,6 +32,15 @@ jobs:
           ./dist/DesignCraft-PTBR-Codex/designcraft-cli.exe run --sample --export "$env:RUNNER_TEMP/smoke.pdf"
           if ($LASTEXITCODE -ne 0) { throw 'CLI smoke test failed' }
           if ((Get-Item "$env:RUNNER_TEMP/smoke.pdf").Length -lt 100) { throw 'Missing PDF' }
+      - name: Build single-file installer
+        run: |
+          $nsis = "${env:ProgramFiles(x86)}/NSIS/makensis.exe"
+          choco upgrade nsis --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'NSIS installation failed' }
+          $inputDir = (Resolve-Path './dist/DesignCraft-PTBR-Codex').Path
+          $outputFile = Join-Path $inputDir 'DesignCraft-PTBR-MVP-Setup.exe'
+          & $nsis "/DINPUT_DIR=$inputDir" "/DOUTPUT_FILE=$outputFile" ./packaging/windows/mvp-installer.nsi
+          if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
       - uses: actions/upload-artifact@v4
         with:
           name: DesignCraft-PTBR-Windows-x64
